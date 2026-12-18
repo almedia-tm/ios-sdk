@@ -13,8 +13,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "AlmediaSDK",
-            url: "https://github.com/almedia-tm/ios-sdk/releases/download/2.0.0/AlmediaSDK.xcframework.zip",
-            checksum: "55ce13eb55992e1137b93e5ec6140a6fc150878844e89c12672126ddcac39ba0"
+            url: "https://github.com/almedia-tm/ios-sdk/releases/download/2.0.1/AlmediaSDK.xcframework.zip",
+            checksum: "be60bb07486c95e6e510f9e7c26d2e20be56df87f16049970bf923e95b32b60d"
         )
     ]
 )

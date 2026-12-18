@@ -95,13 +95,13 @@ Development builds use the same key, on the testing backend, see [Test your inte
 
 ## Install the package
 
-In Xcode, choose **File > Add Package Dependencies...**, enter `https://github.com/almedia-tm/ios-sdk`, pick the **Exact Version** `2.0.0` and add the `AlmediaSDK` library to your app target.
+In Xcode, choose **File > Add Package Dependencies...**, enter `https://github.com/almedia-tm/ios-sdk`, pick the **Exact Version** `2.0.1` and add the `AlmediaSDK` library to your app target.
 
 In a `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/almedia-tm/ios-sdk", exact: "2.0.0")
+    .package(url: "https://github.com/almedia-tm/ios-sdk", exact: "2.0.1")
 ],
 targets: [
     .target(
@@ -140,7 +140,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 In a SwiftUI app, make the same call from your `App`'s `init()`.
 
 - The call returns at once. The SDK fetches its configuration and the player's status in the background, and reports the result through `almedia(_:didChangeStatus:)`.
-- Register delegates before `initialize`, and make every other call after it. A call made before `initialize` is not kept: `track(_:)`, the global event params and `startLinking(placement:)` report `invalidState`, and the `show` methods only log. Only the polling switches are stored, see [Polling](#polling).
+- Register delegates at any time; one registered before `initialize` also hears its errors. Make every other call after `initialize`. A call made before `initialize` is not kept: `track(_:)`, the global event params and `startLinking(placement:)` report `invalidState`, and the `show` methods only log. Only the polling switches are stored, see [Polling](#polling).
 - `initialize` finishes once the configuration is in, and the status follows. A call that opens a screen needs the status, so make it from the first `almedia(_:didChangeStatus:)` on.
 - If your app asks for tracking permission, ask before `initialize`, see [App Tracking Transparency](#app-tracking-transparency).
 
@@ -188,11 +188,10 @@ The SDK reports everything through `AlmediaDelegate`. Three methods are required
 ```swift
 @MainActor
 final class AlmediaModel: ObservableObject, AlmediaDelegate {
-    @Published private(set) var status: AlmediaStatus
+    @Published private(set) var status: AlmediaStatus = .notInitialized
     @Published private(set) var progress: AlmediaProgress?
 
     init() {
-        status = Almedia.shared.status
         progress = Almedia.shared.progress
         Almedia.shared.addDelegate(self)
     }
@@ -217,7 +216,7 @@ final class AlmediaModel: ObservableObject, AlmediaDelegate {
 
 - **Several listeners.** Each object calls `addDelegate(_:)`. The `delegate` property is one more slot: assigning it replaces the previous object. Events reach `delegate` first, then the added delegates in the order they were added. Adding an object twice still delivers each event once.
 - **Weak references.** The SDK holds every delegate weakly. Keep yours alive, for example as a `@StateObject` of your `App` or a property of a long-lived service. A delegate that is deallocated stops receiving events, with no error.
-- **Catching up.** An object that registers after launch reads `status`, `progress` and `buttonState` first, as `AlmediaModel` does. Each property is current before its callback fires.
+- **Catching up.** An object that registers after launch hears the current status through `almedia(_:didChangeStatus:)`, once. Nothing else is replayed: read `progress` and `buttonState` first, as `AlmediaModel` does for progress. Each property is current before its callback fires.
 - `removeDelegate(_:)` undoes `addDelegate(_:)` only. To clear the `delegate` slot, set it to `nil`.
 
 ---
@@ -248,7 +247,7 @@ The set is declared at initialization only. There is no runtime call: to change 
 
 ## Status and lifecycle
 
-After `initialize`, the status moves through a small state machine. `Almedia.shared.status` holds the current status, and `almedia(_:didChangeStatus:)` fires on every change.
+After `initialize`, the status moves through a small state machine. `Almedia.shared.status` holds the current status. `almedia(_:didChangeStatus:)` fires on every change; a delegate registered later first hears the current status once.
 
 ```
 notInitialized
@@ -766,11 +765,11 @@ The SDK's privacy manifest is part of your app's privacy report. Declare the sam
 | Purchases | Purchase History | Yes | No | Analytics, App Functionality |
 | Diagnostics | Other Diagnostic Data | Yes | No | App Functionality |
 
-- **Device ID**: the IDFV, and the IDFA while the player allows tracking.
+- **Device ID**: the IDFV, the IDFA while the player allows tracking, and the SDK's install ID.
 - **User ID**: the `accountID` you pass, and the App Store app transaction ID, which the SDK reads on App Store and TestFlight installs to prevent fraud.
 - **Product Interaction**: the SDK's own analytics events, such as sessions, linking and notifications.
 - **Advertising Data**: the ad impressions you report. **Purchase History**: the purchases and refunds you report. Skip each one if you do not send it.
-- **Other Diagnostic Data**: device checks that prevent fraud, such as simulator, jailbreak and debugger checks.
+- **Other Diagnostic Data**: device checks that prevent fraud, such as simulator, jailbreak and debugger checks, and the install source.
 
 If your app already declares one of these for its own reasons, make sure the entry includes the purposes and attributes above.
 
@@ -946,7 +945,7 @@ For anything not covered here, contact your Almedia integration manager.
 
 | Callback | Required | Fires when |
 |---|---|---|
-| `almedia(_:didChangeStatus:)` | Yes | The status changed, the first status after `initialize` included. |
+| `almedia(_:didChangeStatus:)` | Yes | The status changed, the first status after `initialize` included. A delegate registered later first hears the current status. |
 | `almedia(_:didFailLinkingWith:)` | Yes | A linking attempt failed. |
 | `almedia(_:didFailWith:)` | Yes | Any other error. |
 | `almedia(_:didCompleteLinkingAt:)` | No | The player linked during this session. |
@@ -973,7 +972,7 @@ A link detected while the screen is still up updates the status at once, and hol
 
 ### Delivery
 
-- `almedia(_:didChangeStatus:)` fires only for a change.
+- `almedia(_:didChangeStatus:)` fires only for a change, apart from the current status a late delegate hears once.
 - `almedia(_:didUpdateProgress:)` fires only for a newer snapshot, or with `nil` when the snapshot is dropped.
 - Notifications, grants, task completions, balance changes and button notifications can arrive more than once, for example after a crash. Deduplicate on `id`.
 - A message that belongs to a previous account or session is dropped, never delivered.

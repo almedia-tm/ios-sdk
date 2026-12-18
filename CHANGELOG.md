@@ -2,6 +2,14 @@
 
 All notable changes to the Almedia SDK for iOS. Versions follow [Semantic Versioning](https://semver.org) and match the Almedia Android SDK and Unity package.
 
+## [2.0.1] - 2026-12-18
+
+### Changed
+- A delegate registered after the first status, with `addDelegate(_:)` or `delegate`, hears the current status once, through `almedia(_:didChangeStatus:)`. An app that passes `Almedia.shared.status` to its own handler after registering now gets the status twice: drop that call.
+
+### Fixed
+- Videos on SDK screens opening only in the fullscreen player, after a tap. They now play inline and autoplay.
+
 ## [2.0.0] - 2026-12-06
 
 ### Added

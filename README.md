@@ -11,11 +11,11 @@ This README is the quick start. The [integration guide](Documentation/integratio
 
 ## Installation
 
-In Xcode, choose **File > Add Package Dependencies...**, enter `https://github.com/almedia-tm/ios-sdk`, pick the **Exact Version** `2.0.0` and add the `AlmediaSDK` library to your app target. In a `Package.swift`:
+In Xcode, choose **File > Add Package Dependencies...**, enter `https://github.com/almedia-tm/ios-sdk`, pick the **Exact Version** `2.0.1` and add the `AlmediaSDK` library to your app target. In a `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/almedia-tm/ios-sdk", exact: "2.0.0")
+    .package(url: "https://github.com/almedia-tm/ios-sdk", exact: "2.0.1")
 ],
 targets: [
     .target(
@@ -59,7 +59,6 @@ final class HomeViewController: UIViewController, AlmediaDelegate {
         linkButton.addTarget(self, action: #selector(linkTapped), for: .touchUpInside)
         rewardHubButton.addTarget(self, action: #selector(rewardHubTapped), for: .touchUpInside)
         Almedia.shared.addDelegate(self)
-        render(Almedia.shared.status) // catch up with a status that arrived before this screen
     }
 
     func almedia(_ almedia: Almedia, didChangeStatus status: AlmediaStatus) {
@@ -84,6 +83,8 @@ final class HomeViewController: UIViewController, AlmediaDelegate {
     }
 }
 ```
+
+A delegate added after the SDK has its status hears that status once, so the screen needs no separate read of `Almedia.shared.status`.
 
 The API runs on the main actor, and delegate callbacks arrive on the main thread. If Almedia grants in-game rewards in your app, also implement `almedia(_:didRequestInGameRewardGrant:)`: the SDK credits nothing itself.
 
